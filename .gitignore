@@ -39,6 +39,8 @@ pnpm-debug.log*
 .next/
 out/
 .vercel/
+.env*.local
+next-env.d.ts
 
 # Editor / OS
 .vscode/
