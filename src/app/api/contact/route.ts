@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import { ContactMessage } from '@/lib/models';
 import { sendContactEmailNotification } from '@/lib/mail';
@@ -19,11 +19,13 @@ export async function POST(req: NextRequest) {
 
     const doc = await ContactMessage.create({ name, email, phone, message });
 
-    try {
-      await sendContactEmailNotification({ name, email, phone, message });
-    } catch (e) {
-      console.error('Failed to send contact email:', e);
-    }
+    after(async () => {
+      try {
+        await sendContactEmailNotification({ name, email, phone, message });
+      } catch (e) {
+        console.error('Failed to send contact email:', e);
+      }
+    });
 
     return NextResponse.json(serializeContact(doc));
   } catch (err) {

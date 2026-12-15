@@ -18,6 +18,8 @@ export async function GET(req: NextRequest) {
     const limit = Number(req.nextUrl.searchParams.get('limit') || 100);
     const bookings = await Booking.find()
       .populate('service_id')
+      .populate('user_id', 'username email phone_number')
+      .sort({ created_at: -1 })
       .skip(skip)
       .limit(limit);
     return NextResponse.json(bookings.map(serializeBooking));

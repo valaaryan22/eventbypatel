@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 
 const HIGHLIGHT_IMAGES = [
   { src: '/images/wedding/img5.jpeg', alt: 'Wedding' },
@@ -119,7 +120,12 @@ export default function HomeHighlights() {
                 style={{ cursor: 'pointer' }}
                 onClick={() => setLightboxIndex(idx)}
               >
-                <img src={img.src} alt={img.alt} />
+                <Image
+                  src={img.src}
+                  alt={img.alt}
+                  fill
+                  sizes="(max-width: 768px) 80vw, 320px"
+                />
               </div>
             ))}
           </div>

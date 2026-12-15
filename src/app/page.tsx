@@ -1,12 +1,19 @@
-'use client';
-
-import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import HomeHighlights from '@/components/HomeHighlights';
+import HomeReviewsSection from '@/components/HomeReviewsSection';
 import ContactForm from '@/components/ContactForm';
+import HomeServiceReveal from '@/components/HomeServiceReveal';
+import { getCachedReviews } from '@/lib/reviews';
+
+export const revalidate = 300;
+
+const HERO_SLIDES = [
+  { src: '/images/wedding/img1.jpeg', alt: 'Luxury Wedding Decoration', delay: '0s', priority: true },
+  { src: '/images/wedding/img3.jpeg', alt: 'Elegant Event Stage Setup', delay: '5s', priority: false },
+];
 
 const FEATURED_SERVICES = [
   {
@@ -92,49 +99,32 @@ const EXPERTISE_ITEMS = [
   },
 ];
 
-export default function HomePage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    const cards = document.querySelectorAll('.service-home-card');
-    const observer = new IntersectionObserver(
-      (entries, obs) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('animate-show');
-            obs.unobserve(entry.target);
-          }
-        });
-      },
-      { root: null, rootMargin: '0px', threshold: 0.05 }
-    );
-
-    cards.forEach((card, index) => {
-      const el = card as HTMLElement;
-      el.style.transitionDelay = `${index * 0.1}s`;
-      observer.observe(card);
-      setTimeout(() => {
-        el.style.transitionDelay = '0s';
-      }, 1000 + index * 100);
-    });
-
-    return () => observer.disconnect();
-  }, []);
+export default async function HomePage() {
+  const reviews = await getCachedReviews();
 
   return (
     <>
       <Navbar transparent />
+      <HomeServiceReveal />
 
       <header className="hero premium-hero">
         <div className="hero-bg-slider">
-          <div
-            className="hero-bg-slide"
-            style={{ animationDelay: '0s', backgroundImage: "url('/images/wedding/img1.jpeg')" }}
-          ></div>
-          <div
-            className="hero-bg-slide"
-            style={{ animationDelay: '5s', backgroundImage: "url('/images/wedding/img3.jpeg')" }}
-          ></div>
+          {HERO_SLIDES.map((slide) => (
+            <div
+              key={slide.src}
+              className="hero-bg-slide"
+              style={{ animationDelay: slide.delay }}
+            >
+              <Image
+                src={slide.src}
+                alt={slide.alt}
+                fill
+                priority={slide.priority}
+                sizes="100vw"
+                style={{ objectFit: 'cover', objectPosition: 'center' }}
+              />
+            </div>
+          ))}
         </div>
         <div className="hero-overlay"></div>
         <div className="container hero-content">
@@ -164,13 +154,20 @@ export default function HomePage() {
           <h2 className="section-title">Featured Services</h2>
           <div className="services-home-grid">
             {FEATURED_SERVICES.map((svc) => (
-              <div
+              <Link
                 key={svc.title}
+                href="/services"
                 className="service-home-card"
-                onClick={() => router.push('/services')}
+                style={{ display: 'block' }}
               >
                 <div className="service-home-img-container">
-                  <img src={svc.image} alt={svc.alt} className="service-home-img" />
+                  <Image
+                    src={svc.image}
+                    alt={svc.alt}
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    className="service-home-img"
+                  />
                 </div>
                 <div className="service-home-content">
                   <div className="service-home-icon">
@@ -179,7 +176,7 @@ export default function HomePage() {
                   <h3>{svc.title}</h3>
                   <p>{svc.description}</p>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
           <div style={{ textAlign: 'center', marginTop: '40px' }}>
@@ -197,10 +194,10 @@ export default function HomePage() {
           <h2 className="section-title">Our Expertise</h2>
           <div className="features-grid">
             {EXPERTISE_ITEMS.map((item) => (
-              <div
+              <Link
                 key={item.title}
+                href={`/gallery?filter=${item.filter}`}
                 className="feature-card"
-                onClick={() => router.push(`/gallery?filter=${item.filter}`)}
                 style={{ cursor: 'pointer' }}
               >
                 <div className="feature-icon-outer">
@@ -211,11 +208,13 @@ export default function HomePage() {
                 <h3>{item.title}</h3>
                 <p>{item.description}</p>
                 <span className="feature-read-more">READ MORE</span>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
       </section>
+
+      <HomeReviewsSection initialReviews={reviews} />
 
       <section className="contact-home-section">
         <div className="container">

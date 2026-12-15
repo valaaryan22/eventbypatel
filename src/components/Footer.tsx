@@ -1,7 +1,5 @@
-'use client';
-
-import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 interface FooterProps {
   showCreatorCredit?: boolean;
@@ -20,9 +18,11 @@ export default function Footer({ showCreatorCredit = false }: FooterProps) {
       >
         <div className="footer-column" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '2px' }}>
-            <img
+            <Image
               src="/images/logo.jpeg"
               alt="Event's By Patel Logo"
+              width={45}
+              height={45}
               style={{
                 width: '45px',
                 height: '45px',

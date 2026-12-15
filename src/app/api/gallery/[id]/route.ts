@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import mongoose from 'mongoose';
 import { connectDB } from '@/lib/mongodb';
 import { Gallery } from '@/lib/models';
@@ -29,6 +30,8 @@ export async function PUT(
     if (!item) {
       return NextResponse.json({ detail: 'Gallery item not found' }, { status: 404 });
     }
+    revalidateTag('gallery');
+    revalidatePath('/gallery');
     return NextResponse.json(serializeGallery(item));
   } catch {
     return NextResponse.json({ detail: 'Failed to update gallery item' }, { status: 500 });
@@ -54,6 +57,8 @@ export async function DELETE(
     if (!deleted) {
       return NextResponse.json({ detail: 'Gallery item not found' }, { status: 404 });
     }
+    revalidateTag('gallery');
+    revalidatePath('/gallery');
     return new NextResponse(null, { status: 204 });
   } catch {
     return NextResponse.json({ detail: 'Failed to delete gallery item' }, { status: 500 });

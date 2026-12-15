@@ -72,6 +72,9 @@ const ServiceSchema = new Schema<IService>(
 export interface IBooking extends Document {
   user_id?: mongoose.Types.ObjectId | null;
   service_id: mongoose.Types.ObjectId;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  customer_email?: string | null;
   event_date: Date;
   time?: string | null;
   location?: string | null;
@@ -85,6 +88,9 @@ const BookingSchema = new Schema<IBooking>(
   {
     user_id: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     service_id: { type: Schema.Types.ObjectId, ref: 'Service', required: true },
+    customer_name: { type: String, default: null },
+    customer_phone: { type: String, default: null },
+    customer_email: { type: String, default: null },
     event_date: { type: Date, required: true },
     time: { type: String, default: null },
     location: { type: String, default: null },
@@ -195,6 +201,47 @@ const UserLikeSchema = new Schema<IUserLike>(
 
 UserLikeSchema.index({ user_id: 1, image_url: 1 }, { unique: true });
 
+export interface IReview extends Document {
+  user_id?: mongoose.Types.ObjectId | null;
+  name: string;
+  event_type: string;
+  rating: number;
+  comment: string;
+  is_approved: boolean;
+  created_at: Date;
+}
+
+const ReviewSchema = new Schema<IReview>(
+  {
+    user_id: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    name: { type: String, required: true, trim: true },
+    event_type: { type: String, default: 'Wedding', trim: true },
+    rating: { type: Number, required: true, min: 1, max: 5 },
+    comment: { type: String, required: true, trim: true },
+    is_approved: { type: Boolean, default: true },
+    created_at: { type: Date, default: Date.now },
+  },
+  {
+    toJSON: {
+      virtuals: true,
+      transform: (_doc, ret: Record<string, unknown>) => {
+        ret.id = ret._id?.toString();
+        if (ret.user_id) {
+          ret.user_id = ret.user_id.toString();
+        }
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
+);
+
+if (process.env.NODE_ENV !== 'production') {
+  if (mongoose.models.Booking && !mongoose.models.Booking.schema.path('customer_name')) {
+    delete mongoose.models.Booking;
+  }
+}
+
 export const User: Model<IUser> =
   mongoose.models.User || mongoose.model<IUser>('User', UserSchema);
 
@@ -213,3 +260,6 @@ export const ContactMessage: Model<IContactMessage> =
 
 export const UserLike: Model<IUserLike> =
   mongoose.models.UserLike || mongoose.model<IUserLike>('UserLike', UserLikeSchema);
+
+export const Review: Model<IReview> =
+  mongoose.models.Review || mongoose.model<IReview>('Review', ReviewSchema);

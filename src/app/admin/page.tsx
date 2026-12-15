@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { Api } from '@/lib/apiClient';
@@ -32,6 +33,15 @@ interface AdminGalleryItem {
 interface AdminBooking {
   id: string;
   user_id?: string | null;
+  user?: {
+    id: string;
+    username: string;
+    email: string;
+    phone_number?: string | null;
+  } | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  customer_email?: string | null;
   event_date: string;
   time?: string | null;
   location?: string | null;
@@ -50,10 +60,46 @@ interface AdminUser {
   is_active: boolean;
 }
 
-type TabKey = 'dashboard' | 'services' | 'gallery' | 'bookings' | 'users';
+interface AdminReview {
+  id: string;
+  name: string;
+  event_type: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+}
+
+interface AdminProfile {
+  username: string;
+  email: string;
+  is_superuser: boolean;
+}
+
+type TabKey = 'dashboard' | 'services' | 'gallery' | 'bookings' | 'reviews' | 'users';
+
+const SERVICE_CATEGORIES = [
+  'Wedding',
+  'Corporate',
+  'Birthday',
+  'Baby Shower',
+  'Anniversary',
+  'Home Decor',
+  'Welcome Home',
+  'General',
+];
 
 export default function AdminPage() {
-  const [ready, setReady] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [adminProfile, setAdminProfile] = useState<AdminProfile | null>(null);
+
+  // Admin Login Form
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [loginError, setLoginError] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
+
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
 
   const [stats, setStats] = useState<StatsData | null>(null);
@@ -68,15 +114,23 @@ export default function AdminPage() {
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
 
+  const [reviews, setReviews] = useState<AdminReview[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
 
   // Service Modal
   const [serviceModalOpen, setServiceModalOpen] = useState(false);
+  const [svcId, setSvcId] = useState('');
   const [svcName, setSvcName] = useState('');
+  const [svcCategory, setSvcCategory] = useState('Wedding');
   const [svcPrice, setSvcPrice] = useState('0');
   const [svcDesc, setSvcDesc] = useState('');
   const [svcImageUrl, setSvcImageUrl] = useState('');
+  const [svcFile, setSvcFile] = useState<File | null>(null);
+  const [svcPreview, setSvcPreview] = useState('');
+  const [svcSaving, setSvcSaving] = useState(false);
 
   // Gallery Modal
   const [galleryModalOpen, setGalleryModalOpen] = useState(false);
@@ -86,6 +140,97 @@ export default function AdminPage() {
   const [galFile, setGalFile] = useState<File | null>(null);
   const [galPreview, setGalPreview] = useState('');
   const [galSaving, setGalSaving] = useState(false);
+
+  const verifyAdminSession = useCallback(async () => {
+    setAuthChecking(true);
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (!token) {
+      setAuthenticated(false);
+      setAdminProfile(null);
+      setAuthChecking(false);
+      return;
+    }
+
+    try {
+      const profile = await Api.get<AdminProfile>('/users/me', true);
+      if (profile && profile.is_superuser) {
+        setAdminProfile(profile);
+        setAuthenticated(true);
+      } else {
+        setAuthenticated(false);
+        setAdminProfile(null);
+      }
+    } catch {
+      setAuthenticated(false);
+      setAdminProfile(null);
+    } finally {
+      setAuthChecking(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    verifyAdminSession();
+  }, [verifyAdminSession]);
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    setLoginLoading(true);
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: loginEmail.trim(),
+          password: loginPassword,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || 'Invalid email or password');
+      }
+
+      if (data.role !== 'admin') {
+        throw new Error('Access denied: Administrator privileges are required for this portal.');
+      }
+
+      localStorage.setItem('token', data.access_token);
+      localStorage.setItem('role', 'admin');
+      setLoginPassword('');
+      await verifyAdminSession();
+    } catch (err) {
+      setLoginError(err instanceof Error ? err.message : 'Login failed');
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleAdminLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('role');
+    setAuthenticated(false);
+    setAdminProfile(null);
+  };
+
+  const uploadFileToCloudinary = async (file: File, folder: string): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', folder);
+
+    const token = localStorage.getItem('token');
+    const uploadRes = await fetch('/api/admin/upload', {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
+    const uploadData = await uploadRes.json().catch(() => ({}));
+    if (!uploadRes.ok || !uploadData.url) {
+      throw new Error(uploadData.detail || 'Cloudinary image upload failed');
+    }
+    return String(uploadData.url);
+  };
 
   const fetchStats = useCallback(async () => {
     setStatsError(false);
@@ -133,6 +278,18 @@ export default function AdminPage() {
     }
   }, []);
 
+  const fetchReviews = useCallback(async () => {
+    setReviewsLoading(true);
+    try {
+      const data = await Api.get<AdminReview[]>('/reviews');
+      setReviews(data || []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, []);
+
   const fetchUsers = useCallback(async () => {
     setUsersLoading(true);
     try {
@@ -146,40 +303,57 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    async function ensureAdminSession() {
-      const token = localStorage.getItem('token');
-      const role = localStorage.getItem('role');
-
-      if (!token || role !== 'admin') {
-        try {
-          const res = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({ username: 'mahi patel', password: 'admin123' }),
-          });
-          const data = await res.json();
-          if (data.access_token) {
-            localStorage.setItem('token', data.access_token);
-            localStorage.setItem('role', data.role || 'admin');
-          }
-        } catch (err) {
-          console.error('Auto-login error:', err);
-        }
-      }
-      setReady(true);
-    }
-
-    ensureAdminSession();
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
+    if (!authenticated) return;
     if (activeTab === 'dashboard') fetchStats();
     if (activeTab === 'services') fetchServices();
     if (activeTab === 'gallery') fetchGallery();
     if (activeTab === 'bookings') fetchBookings();
+    if (activeTab === 'reviews') fetchReviews();
     if (activeTab === 'users') fetchUsers();
-  }, [ready, activeTab, fetchStats, fetchServices, fetchGallery, fetchBookings, fetchUsers]);
+  }, [
+    authenticated,
+    activeTab,
+    fetchStats,
+    fetchServices,
+    fetchGallery,
+    fetchBookings,
+    fetchReviews,
+    fetchUsers,
+  ]);
+
+  const openNewServiceModal = () => {
+    setSvcId('');
+    setSvcName('');
+    setSvcCategory('Wedding');
+    setSvcPrice('0');
+    setSvcDesc('');
+    setSvcImageUrl('');
+    setSvcFile(null);
+    setSvcPreview('');
+    setServiceModalOpen(true);
+  };
+
+  const openEditServiceModal = (service: AdminService) => {
+    setSvcId(service.id);
+    setSvcName(service.name);
+    setSvcCategory(service.category || 'General');
+    setSvcPrice(String(service.price ?? 0));
+    setSvcDesc(service.description || '');
+    setSvcImageUrl(service.image_url || '');
+    setSvcFile(null);
+    setSvcPreview(getServiceImageUrl(service));
+    setServiceModalOpen(true);
+  };
+
+  const handleServiceFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    setSvcFile(file);
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => setSvcPreview(String(ev.target?.result || ''));
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleDeleteService = async (id: string) => {
     if (!confirm('Delete this service?')) return;
@@ -194,32 +368,44 @@ export default function AdminPage() {
 
   const handleServiceSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmedUrl = svcImageUrl.trim();
-    if (trimmedUrl !== '' && !trimmedUrl.startsWith('images/')) {
-      alert('Error: Image path must start with "images/". Please use a path like "images/wedding/img1.jpeg"');
-      return;
-    }
+    setSvcSaving(true);
 
     try {
-      const res = await Api.post(
-        '/services',
-        {
-          name: svcName,
-          price: parseFloat(svcPrice) || 0,
-          description: svcDesc,
-          image_url: trimmedUrl,
-        },
-        true
-      );
-      if (!res.ok) throw new Error('Failed to save service');
+      let finalImageUrl = svcImageUrl.trim();
+      if (svcFile) {
+        finalImageUrl = await uploadFileToCloudinary(svcFile, 'eventsbypatel/services');
+      }
+
+      const payload = {
+        name: svcName.trim(),
+        category: svcCategory,
+        price: parseFloat(svcPrice) || 0,
+        description: svcDesc.trim() || null,
+        image_url: finalImageUrl || null,
+      };
+
+      const res = svcId
+        ? await Api.put(`/services/${svcId}`, payload, true)
+        : await Api.post('/services', payload, true);
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.detail || 'Failed to save service');
+      }
+
       setServiceModalOpen(false);
+      setSvcId('');
       setSvcName('');
       setSvcPrice('0');
       setSvcDesc('');
       setSvcImageUrl('');
+      setSvcFile(null);
+      setSvcPreview('');
       fetchServices();
     } catch (err) {
       alert('Error saving service: ' + (err instanceof Error ? err.message : 'Unknown'));
+    } finally {
+      setSvcSaving(false);
     }
   };
 
@@ -260,22 +446,9 @@ export default function AdminPage() {
     try {
       let finalImageUrl = galImageUrl.trim();
       if (galFile) {
-        const formData = new FormData();
-        formData.append('file', galFile);
-        const token = localStorage.getItem('token');
-        const uploadRes = await fetch('/api/admin/upload', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
-        });
-        if (!uploadRes.ok) throw new Error('Upload failed');
-        const uploadData = await uploadRes.json();
-        finalImageUrl = uploadData.url;
-        if (finalImageUrl.startsWith('/') && !finalImageUrl.startsWith('data:')) {
-          finalImageUrl = finalImageUrl.substring(1);
-        }
+        finalImageUrl = await uploadFileToCloudinary(galFile, 'eventsbypatel/gallery');
       } else if (!finalImageUrl) {
-        throw new Error('Please select a file to upload or provide an image path.');
+        throw new Error('Please upload an image file or provide an image URL/path.');
       }
 
       const payload = { title: galTitle, image_url: finalImageUrl };
@@ -311,7 +484,6 @@ export default function AdminPage() {
     try {
       const res = await Api.patch(`/admin/bookings/${id}/status`, { status: newStatus }, true);
       if (res.ok) {
-        alert('Status updated successfully');
         fetchBookings();
       } else {
         alert('Failed to update status');
@@ -320,6 +492,17 @@ export default function AdminPage() {
     } catch {
       alert('Error updating status');
       fetchBookings();
+    }
+  };
+
+  const handleDeleteReview = async (id: string) => {
+    if (!confirm('Delete this client review?')) return;
+    try {
+      const res = await Api.delete(`/admin/reviews/${id}`, true);
+      if (!res.ok) throw new Error('Delete failed');
+      fetchReviews();
+    } catch {
+      alert('Failed to delete review');
     }
   };
 
@@ -374,6 +557,124 @@ export default function AdminPage() {
     }
   };
 
+  if (authChecking) {
+    return (
+      <div className="admin-login-page">
+        <div className="admin-login-card" style={{ textAlign: 'center' }}>
+          <i className="fas fa-spinner fa-spin" style={{ fontSize: '2rem', color: 'var(--primary-color)' }}></i>
+          <p style={{ marginTop: '14px', color: '#475569' }}>Verifying administrator session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <div className="admin-login-page">
+        <div className="admin-login-card">
+          <div style={{ textAlign: 'center', marginBottom: '26px' }}>
+            <div
+              style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '14px',
+                background: 'var(--gradient-primary)',
+                color: '#fff',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.5rem',
+                marginBottom: '12px',
+                boxShadow: '0 8px 20px rgba(212, 175, 55, 0.35)',
+              }}
+            >
+              <i className="fas fa-shield-alt"></i>
+            </div>
+            <h1 style={{ fontSize: '1.6rem', color: '#0f172a', margin: '0 0 6px' }}>
+              Admin Portal Sign In
+            </h1>
+            <p style={{ color: '#64748b', fontSize: '0.92rem', margin: 0 }}>
+              Event&apos;s By Patel Management Console
+            </p>
+          </div>
+
+          {loginError && (
+            <div
+              style={{
+                background: '#fee2e2',
+                color: '#b91c1c',
+                border: '1px solid #fecaca',
+                borderRadius: '8px',
+                padding: '10px 14px',
+                fontSize: '0.88rem',
+                marginBottom: '16px',
+              }}
+            >
+              <i className="fas fa-exclamation-circle" style={{ marginRight: '8px' }}></i>
+              {loginError}
+            </div>
+          )}
+
+          <form onSubmit={handleAdminLogin}>
+            <div className="form-group" style={{ marginBottom: '16px' }}>
+              <label htmlFor="admin-login-email">Administrator Email</label>
+              <input
+                id="admin-login-email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="admin@eventsbypatel.com"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: '22px' }}>
+              <label htmlFor="admin-login-password">Password</label>
+              <div className="password-container">
+                <input
+                  id="admin-login-password"
+                  type={showLoginPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                />
+                <i
+                  className={`fas ${showLoginPassword ? 'fa-eye-slash' : 'fa-eye'}`}
+                  onClick={() => setShowLoginPassword((prev) => !prev)}
+                ></i>
+              </div>
+            </div>
+
+            <button type="submit" className="btn" style={{ width: '100%' }} disabled={loginLoading}>
+              {loginLoading ? 'Signing in...' : 'Sign In to Admin Panel'}
+            </button>
+          </form>
+
+          <div
+            style={{
+              marginTop: '20px',
+              paddingTop: '16px',
+              borderTop: '1px solid #e2e8f0',
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: '0.88rem',
+            }}
+          >
+            <Link href="/" style={{ color: '#64748b' }}>
+              &larr; Back to Website
+            </Link>
+            <Link href="/forgot-password" style={{ color: 'var(--primary-color)', fontWeight: 600 }}>
+              Forgot Password?
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <Navbar />
@@ -381,8 +682,13 @@ export default function AdminPage() {
       <div className="dashboard-container">
         <aside className="sidebar">
           <div className="user-profile">
-            <div className="avatar-circle">A</div>
-            <h3>Admin Panel</h3>
+            <div className="avatar-circle">
+              {(adminProfile?.username || 'A').charAt(0).toUpperCase()}
+            </div>
+            <h3>{adminProfile?.username || 'Admin Panel'}</h3>
+            <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', wordBreak: 'break-all' }}>
+              {adminProfile?.email}
+            </p>
           </div>
 
           <ul className="sidebar-nav">
@@ -437,6 +743,18 @@ export default function AdminPage() {
             <li>
               <a
                 href="#"
+                className={activeTab === 'reviews' ? 'active' : ''}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('reviews');
+                }}
+              >
+                <i className="fas fa-star"></i> Reviews
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
                 className={activeTab === 'users' ? 'active' : ''}
                 onClick={(e) => {
                   e.preventDefault();
@@ -444,6 +762,17 @@ export default function AdminPage() {
                 }}
               >
                 <i className="fas fa-users"></i> Users
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleAdminLogout();
+                }}
+              >
+                <i className="fas fa-sign-out-alt"></i> Sign Out
               </a>
             </li>
           </ul>
@@ -607,7 +936,7 @@ export default function AdminPage() {
                 }}
               >
                 <h2>Manage Services</h2>
-                <button className="btn" onClick={() => setServiceModalOpen(true)}>
+                <button className="btn" onClick={openNewServiceModal}>
                   + Add Service
                 </button>
               </div>
@@ -646,13 +975,25 @@ export default function AdminPage() {
                         }}
                       />
                       <h4>{s.name}</h4>
-                      <button
-                        className="btn"
-                        style={{ padding: '5px 10px', fontSize: '0.8rem', marginTop: '8px' }}
-                        onClick={() => handleDeleteService(s.id)}
-                      >
-                        Delete
-                      </button>
+                      <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '4px 0 10px' }}>
+                        {s.category || 'General'}
+                      </p>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          className="btn"
+                          style={{ padding: '5px 10px', fontSize: '0.8rem', flex: 1 }}
+                          onClick={() => openEditServiceModal(s)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="btn"
+                          style={{ padding: '5px 10px', fontSize: '0.8rem', background: '#dc3545', flex: 1 }}
+                          onClick={() => handleDeleteService(s.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   ))
                 )}
@@ -741,7 +1082,7 @@ export default function AdminPage() {
                           <button
                             onClick={() => handleDeleteGalleryItem(item.id)}
                             className="btn"
-                            style={{ padding: '5px 10px', fontSize: '0.8rem', background: 'red', flex: 1 }}
+                            style={{ padding: '5px 10px', fontSize: '0.8rem', background: '#dc3545', flex: 1 }}
                           >
                             Delete
                           </button>
@@ -762,7 +1103,7 @@ export default function AdminPage() {
                   <thead>
                     <tr style={{ background: 'var(--secondary-color)', color: 'white' }}>
                       <th style={{ padding: '10px' }}>ID</th>
-                      <th style={{ padding: '10px' }}>User</th>
+                      <th style={{ padding: '10px' }}>Client</th>
                       <th style={{ padding: '10px' }}>Event</th>
                       <th style={{ padding: '10px' }}>Date</th>
                       <th style={{ padding: '10px' }}>Time</th>
@@ -789,7 +1130,21 @@ export default function AdminPage() {
                         <React.Fragment key={b.id}>
                           <tr style={{ borderBottom: '1px solid #eee' }}>
                             <td style={{ padding: '10px' }}>{b.id.slice(-6)}</td>
-                            <td style={{ padding: '10px' }}>{b.user_id ? `User #${b.user_id.slice(-6)}` : 'Guest'}</td>
+                            <td style={{ padding: '10px' }}>
+                              <div style={{ fontWeight: 600 }}>
+                                {b.customer_name || b.user?.username || 'Guest'}
+                              </div>
+                              {(b.customer_phone || b.user?.phone_number) && (
+                                <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                                  {b.customer_phone || b.user?.phone_number}
+                                </div>
+                              )}
+                              {(b.customer_email || b.user?.email) && (
+                                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                                  {b.customer_email || b.user?.email}
+                                </div>
+                              )}
+                            </td>
                             <td style={{ padding: '10px' }}>{b.service?.name || 'Unknown Service'}</td>
                             <td style={{ padding: '10px' }}>{new Date(b.event_date).toLocaleDateString()}</td>
                             <td style={{ padding: '10px' }}>{b.time || '-'}</td>
@@ -824,6 +1179,64 @@ export default function AdminPage() {
                             </tr>
                           )}
                         </React.Fragment>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'reviews' && (
+            <div id="reviews-tab" className="tab-content">
+              <h2>Client Reviews</h2>
+              <div style={{ overflowX: 'auto', marginTop: '15px' }}>
+                <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse', background: 'white' }}>
+                  <thead>
+                    <tr style={{ background: 'var(--secondary-color)', color: 'white' }}>
+                      <th style={{ padding: '10px' }}>Client</th>
+                      <th style={{ padding: '10px' }}>Event Type</th>
+                      <th style={{ padding: '10px' }}>Rating</th>
+                      <th style={{ padding: '10px' }}>Comment</th>
+                      <th style={{ padding: '10px' }}>Date</th>
+                      <th style={{ padding: '10px' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reviewsLoading ? (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '20px' }}>
+                          Loading reviews...
+                        </td>
+                      </tr>
+                    ) : reviews.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '20px' }}>
+                          No reviews yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      reviews.map((r) => (
+                        <tr key={r.id} style={{ borderBottom: '1px solid #eee' }}>
+                          <td style={{ padding: '10px', fontWeight: 600 }}>{r.name}</td>
+                          <td style={{ padding: '10px' }}>{r.event_type}</td>
+                          <td style={{ padding: '10px', color: 'var(--primary-color)' }}>
+                            {'★'.repeat(r.rating)}
+                          </td>
+                          <td style={{ padding: '10px', maxWidth: '380px' }}>{r.comment}</td>
+                          <td style={{ padding: '10px' }}>
+                            {new Date(r.created_at).toLocaleDateString()}
+                          </td>
+                          <td style={{ padding: '10px' }}>
+                            <button
+                              onClick={() => handleDeleteReview(r.id)}
+                              className="btn"
+                              style={{ padding: '5px 10px', fontSize: '0.8em', background: '#dc3545' }}
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
                       ))
                     )}
                   </tbody>
@@ -969,7 +1382,7 @@ export default function AdminPage() {
             className="modal-content"
             style={{
               background: '#fff',
-              margin: '5% auto',
+              margin: '4% auto',
               padding: '30px',
               width: '90%',
               maxWidth: '500px',
@@ -986,7 +1399,7 @@ export default function AdminPage() {
             >
               &times;
             </span>
-            <h2>Add/Edit Service</h2>
+            <h2>{svcId ? 'Edit Service' : 'Add Service'}</h2>
             <form id="service-form" onSubmit={handleServiceSubmit}>
               <div className="form-group" style={{ marginBottom: '15px' }}>
                 <label style={{ display: 'block', marginBottom: '5px' }}>Service Name</label>
@@ -998,14 +1411,19 @@ export default function AdminPage() {
                   style={{ width: '100%', padding: '8px' }}
                 />
               </div>
-              <div className="form-group" style={{ marginBottom: '15px', display: 'none' }}>
-                <label style={{ display: 'block', marginBottom: '5px' }}>Price</label>
-                <input
-                  type="number"
-                  value={svcPrice}
-                  onChange={(e) => setSvcPrice(e.target.value)}
-                  style={{ width: '100%', padding: '8px' }}
-                />
+              <div className="form-group" style={{ marginBottom: '15px' }}>
+                <label style={{ display: 'block', marginBottom: '5px' }}>Category</label>
+                <select
+                  value={svcCategory}
+                  onChange={(e) => setSvcCategory(e.target.value)}
+                  style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                >
+                  {SERVICE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="form-group" style={{ marginBottom: '15px' }}>
                 <label style={{ display: 'block', marginBottom: '5px' }}>Description</label>
@@ -1017,20 +1435,44 @@ export default function AdminPage() {
                 ></textarea>
               </div>
               <div className="form-group" style={{ marginBottom: '15px' }}>
-                <label style={{ display: 'block', marginBottom: '5px' }}>Service Image Path (Optional)</label>
+                <label style={{ display: 'block', marginBottom: '5px' }}>
+                  Upload Image (Cloudinary)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleServiceFileChange}
+                  style={{ width: '100%', padding: '8px' }}
+                />
+                {svcPreview && (
+                  <div style={{ marginTop: '10px', textAlign: 'center' }}>
+                    <img
+                      src={svcPreview}
+                      alt="Service Preview"
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '150px',
+                        borderRadius: '4px',
+                        border: '1px solid #ddd',
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="form-group" style={{ marginBottom: '15px' }}>
+                <label style={{ display: 'block', marginBottom: '5px' }}>
+                  Or Image URL / Path (Optional)
+                </label>
                 <input
                   type="text"
-                  placeholder="e.g. images/wedding/img1.jpeg"
+                  placeholder="https://res.cloudinary.com/... or images/wedding/img1.jpeg"
                   value={svcImageUrl}
                   onChange={(e) => setSvcImageUrl(e.target.value)}
                   style={{ width: '100%', padding: '8px' }}
                 />
-                <p style={{ fontSize: '0.8rem', color: '#666', marginTop: '5px' }}>
-                  Optional. Must be a relative path located in the <strong>images/</strong> folder.
-                </p>
               </div>
-              <button type="submit" className="btn" style={{ width: '100%' }}>
-                Save Service
+              <button type="submit" className="btn" style={{ width: '100%' }} disabled={svcSaving}>
+                {svcSaving ? 'Uploading & Saving...' : 'Save Service'}
               </button>
             </form>
           </div>
@@ -1063,7 +1505,7 @@ export default function AdminPage() {
               margin: '5% auto',
               padding: '30px',
               width: '90%',
-              maxWidth: '400px',
+              maxWidth: '430px',
               borderRadius: '8px',
               position: 'relative',
               maxHeight: '90vh',
@@ -1080,7 +1522,9 @@ export default function AdminPage() {
             <h2>{galId ? 'Edit Image' : 'Add Image'}</h2>
             <form id="gallery-form" onSubmit={handleGallerySubmit}>
               <div className="form-group" style={{ marginBottom: '15px' }}>
-                <label style={{ display: 'block', marginBottom: '5px' }}>Title (Optional)</label>
+                <label style={{ display: 'block', marginBottom: '5px' }}>
+                  Title / Category (e.g. Wedding, Birthday)
+                </label>
                 <input
                   type="text"
                   value={galTitle}
@@ -1089,7 +1533,9 @@ export default function AdminPage() {
                 />
               </div>
               <div className="form-group" style={{ marginBottom: '15px' }}>
-                <label style={{ display: 'block', marginBottom: '5px' }}>Image File</label>
+                <label style={{ display: 'block', marginBottom: '5px' }}>
+                  Upload Image File (Cloudinary)
+                </label>
                 <input
                   type="file"
                   accept="image/*"
@@ -1112,20 +1558,17 @@ export default function AdminPage() {
                 )}
               </div>
               <div className="form-group" style={{ marginBottom: '15px' }}>
-                <label style={{ display: 'block', marginBottom: '5px' }}>Or Image Path</label>
+                <label style={{ display: 'block', marginBottom: '5px' }}>Or Image URL / Path</label>
                 <input
                   type="text"
-                  placeholder="e.g. images/wedding/img1.jpeg"
+                  placeholder="https://res.cloudinary.com/... or images/wedding/img1.jpeg"
                   value={galImageUrl}
                   onChange={(e) => setGalImageUrl(e.target.value)}
                   style={{ width: '100%', padding: '8px' }}
                 />
-                <p style={{ fontSize: '0.8rem', color: '#666', marginTop: '5px' }}>
-                  Must be a relative path located in the <strong>images/</strong> folder.
-                </p>
               </div>
               <button type="submit" className="btn" style={{ width: '100%' }} disabled={galSaving}>
-                {galSaving ? 'Saving...' : 'Save Image'}
+                {galSaving ? 'Uploading & Saving...' : 'Save Image'}
               </button>
             </form>
           </div>

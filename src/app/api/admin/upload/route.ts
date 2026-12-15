@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAdminUser } from '@/lib/auth';
+import { uploadImageToCloudinary } from '@/lib/cloudinary';
 
 export async function POST(req: NextRequest) {
   const { user, error, status } = await getCurrentAdminUser(req);
@@ -14,17 +15,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ detail: 'No file uploaded' }, { status: 400 });
     }
 
-    const arrayBuffer = await file.arrayBuffer();
-    const base64 = Buffer.from(arrayBuffer).toString('base64');
-    const contentType = file.type || 'image/jpeg';
-    const dataUri = `data:${contentType};base64,${base64}`;
+    const rawFolder = String(formData.get('folder') || 'eventsbypatel').trim();
+    const safeFolder = rawFolder.replace(/[^a-zA-Z0-9/_-]/g, '') || 'eventsbypatel';
 
-    return NextResponse.json({ url: dataUri });
+    const result = await uploadImageToCloudinary(file, safeFolder);
+    return NextResponse.json({
+      url: result.secure_url,
+      public_id: result.public_id,
+    });
   } catch (err) {
     console.error('Upload error:', err);
-    return NextResponse.json(
-      { detail: err instanceof Error ? err.message : 'Upload failed' },
-      { status: 500 }
-    );
+    const message = err instanceof Error ? err.message : 'Upload failed';
+    const statusCode = message.includes('CLOUDINARY_CLOUD_NAME') ? 400 : 500;
+    return NextResponse.json({ detail: message }, { status: statusCode });
   }
 }

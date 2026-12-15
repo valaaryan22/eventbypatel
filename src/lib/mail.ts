@@ -3,26 +3,38 @@ import nodemailer from 'nodemailer';
 const EMAIL_USER = process.env.EMAIL_USER;
 const EMAIL_PASSWORD = process.env.EMAIL_PASSWORD;
 
+let cachedTransporter: nodemailer.Transporter | null = null;
+
+function getTransporter(): nodemailer.Transporter | null {
+  if (!EMAIL_USER || !EMAIL_PASSWORD) {
+    return null;
+  }
+  if (!cachedTransporter) {
+    cachedTransporter = nodemailer.createTransport({
+      service: 'gmail',
+      pool: true,
+      auth: {
+        user: EMAIL_USER,
+        pass: EMAIL_PASSWORD,
+      },
+    });
+  }
+  return cachedTransporter;
+}
+
 export async function sendResetPasswordEmail(
   emailTo: string,
   resetToken: string,
   frontendUrl: string
 ): Promise<boolean> {
-  if (!EMAIL_USER || !EMAIL_PASSWORD) {
+  const transporter = getTransporter();
+  if (!transporter) {
     console.warn('Email credentials are not configured.');
     return false;
   }
 
   const baseUrl = frontendUrl.replace(/\/$/, '');
   const resetLink = `${baseUrl}/reset-password?token=${resetToken}`;
-
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: EMAIL_USER,
-      pass: EMAIL_PASSWORD,
-    },
-  });
 
   try {
     await transporter.sendMail({
@@ -50,18 +62,11 @@ export async function sendContactEmailNotification(params: {
   message: string;
 }): Promise<void> {
   const TARGET_EMAIL = 'eventsbypatel88@gmail.com';
-  if (!EMAIL_USER || !EMAIL_PASSWORD) {
+  const transporter = getTransporter();
+  if (!transporter) {
     console.log(`Contact inquiry from ${params.name} (${params.email}) - email credentials not set, skipping SMTP.`);
     return;
   }
-
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: EMAIL_USER,
-      pass: EMAIL_PASSWORD,
-    },
-  });
 
   await transporter.sendMail({
     from: EMAIL_USER,

@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
     await connectDB();
     await ensureSeeded();
 
-    let username = '';
+    let identifier = '';
     let password = '';
     let captchaToken = '';
     let captchaAnswer = '';
@@ -18,19 +18,19 @@ export async function POST(req: NextRequest) {
     if (contentType.includes('application/x-www-form-urlencoded')) {
       const text = await req.text();
       const params = new URLSearchParams(text);
-      username = params.get('username') || '';
+      identifier = params.get('email') || params.get('username') || '';
       password = params.get('password') || '';
       captchaToken = params.get('captcha_token') || '';
       captchaAnswer = params.get('captcha_answer') || '';
     } else if (contentType.includes('multipart/form-data')) {
       const formData = await req.formData();
-      username = String(formData.get('username') || '');
+      identifier = String(formData.get('email') || formData.get('username') || '');
       password = String(formData.get('password') || '');
       captchaToken = String(formData.get('captcha_token') || '');
       captchaAnswer = String(formData.get('captcha_answer') || '');
     } else {
       const body = await req.json();
-      username = String(body.username || '');
+      identifier = String(body.email || body.username || '');
       password = String(body.password || '');
       captchaToken = String(body.captcha_token || '');
       captchaAnswer = String(body.captcha_answer || '');
@@ -43,11 +43,25 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const user = await User.findOne({ username });
+    const trimmedIdentifier = identifier.trim();
+    const user = await User.findOne({
+      $or: [
+        { email: trimmedIdentifier.toLowerCase() },
+        { email: trimmedIdentifier },
+        { username: trimmedIdentifier },
+      ],
+    });
     if (!user || !(await verifyPassword(password, user.hashed_password))) {
       return NextResponse.json(
-        { detail: 'Incorrect username or password' },
+        { detail: 'Incorrect email/username or password' },
         { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } }
+      );
+    }
+
+    if (!user.is_active) {
+      return NextResponse.json(
+        { detail: 'Your account is deactivated. Please contact support.' },
+        { status: 403 }
       );
     }
 

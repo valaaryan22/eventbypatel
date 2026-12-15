@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { connectDB } from '@/lib/mongodb';
 import { ensureSeeded } from '@/lib/seed';
 import { Gallery } from '@/lib/models';
@@ -10,11 +11,14 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest) {
   try {
     await connectDB();
-    await ensureSeeded();
 
     const skip = Number(req.nextUrl.searchParams.get('skip') || 0);
     const limit = Number(req.nextUrl.searchParams.get('limit') || 1000);
-    const items = await Gallery.find().skip(skip).limit(limit);
+    let items = await Gallery.find().skip(skip).limit(limit).lean();
+    if (items.length === 0 && skip === 0) {
+      await ensureSeeded();
+      items = await Gallery.find().skip(skip).limit(limit).lean();
+    }
     return NextResponse.json(items.map(serializeGallery));
   } catch (err) {
     console.error('Get gallery error:', err);
@@ -35,6 +39,8 @@ export async function POST(req: NextRequest) {
       title: body.title ?? null,
       image_url: body.image_url,
     });
+    revalidateTag('gallery');
+    revalidatePath('/gallery');
     return NextResponse.json(serializeGallery(item));
   } catch (err) {
     console.error('Create gallery item error:', err);

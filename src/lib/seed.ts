@@ -4,7 +4,10 @@ import { connectDB } from './mongodb';
 import { User, Service, Gallery } from './models';
 import { hashPassword } from './auth';
 
-let seedPromise: Promise<void> | null = null;
+declare global {
+  // eslint-disable-next-line no-var
+  var seedPromise: Promise<void> | null | undefined;
+}
 
 const DEFAULT_SERVICES = [
   {
@@ -108,50 +111,59 @@ function scanGalleryImagesFromPublic(): Array<{ title: string; image_url: string
 async function runSeed(): Promise<void> {
   await connectDB();
 
-  // 1. Seed default services if empty
-  const serviceCount = await Service.countDocuments();
+  const adminEmail = 'mahipatel2628@gmail.com';
+  const [serviceCount, existingAdmin, galleryCount] = await Promise.all([
+    Service.estimatedDocumentCount(),
+    User.findOne({ email: adminEmail }).select('is_superuser username is_active'),
+    Gallery.estimatedDocumentCount(),
+  ]);
+
+  const tasks: Promise<unknown>[] = [];
+
   if (serviceCount === 0) {
-    await Service.insertMany(DEFAULT_SERVICES);
+    tasks.push(Service.insertMany(DEFAULT_SERVICES));
   }
 
-  // 2. Ensure admin user exists
-  const adminEmail = 'mahipatel2628@gmail.com';
-  const existingAdmin = await User.findOne({ email: adminEmail });
-  const hashedAdminPw = await hashPassword('admin123');
   if (!existingAdmin) {
-    await User.create({
-      email: adminEmail,
-      username: 'mahi patel',
-      hashed_password: hashedAdminPw,
-      notification_email: true,
-      notification_sms: false,
-      is_active: true,
-      is_superuser: true,
-    });
+    tasks.push(
+      hashPassword('admin123').then((hashedAdminPw) =>
+        User.create({
+          email: adminEmail,
+          username: 'mahi patel',
+          hashed_password: hashedAdminPw,
+          notification_email: true,
+          notification_sms: false,
+          is_active: true,
+          is_superuser: true,
+        })
+      )
+    );
   } else if (!existingAdmin.is_superuser || existingAdmin.username !== 'mahi patel') {
     existingAdmin.username = 'mahi patel';
     existingAdmin.is_superuser = true;
     existingAdmin.is_active = true;
-    await existingAdmin.save();
+    tasks.push(existingAdmin.save());
   }
 
-  // 3. Seed gallery images if empty
-  const galleryCount = await Gallery.countDocuments();
   if (galleryCount === 0) {
     const galleryItems = scanGalleryImagesFromPublic();
     if (galleryItems.length > 0) {
-      await Gallery.insertMany(galleryItems);
+      tasks.push(Gallery.insertMany(galleryItems));
     }
+  }
+
+  if (tasks.length > 0) {
+    await Promise.all(tasks);
   }
 }
 
 export async function ensureSeeded(): Promise<void> {
-  if (!seedPromise) {
-    seedPromise = runSeed().catch((err) => {
-      seedPromise = null;
+  if (!global.seedPromise) {
+    global.seedPromise = runSeed().catch((err) => {
+      global.seedPromise = null;
       console.error('MongoDB auto-seed error:', err);
       throw err;
     });
   }
-  await seedPromise;
+  await global.seedPromise;
 }

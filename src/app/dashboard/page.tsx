@@ -74,7 +74,12 @@ export default function DashboardPage() {
   const fetchUserBookings = useCallback(async () => {
     setBookingsLoading(true);
     try {
-      const data = await Api.get<BookingItem[]>('/bookings', true);
+      const storedIds: string[] =
+        typeof window !== 'undefined'
+          ? JSON.parse(localStorage.getItem('recentBookingIds') || '[]')
+          : [];
+      const query = storedIds.length > 0 ? `?ids=${encodeURIComponent(storedIds.join(','))}` : '';
+      const data = await Api.get<BookingItem[]>(`/bookings${query}`, true);
       setBookings(data || []);
     } catch (err) {
       console.error('Failed to fetch bookings', err);
@@ -224,7 +229,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <Navbar showAuthMenu />
+      <Navbar />
 
       <div className="dashboard-container">
         <aside className="sidebar">

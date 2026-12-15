@@ -328,7 +328,7 @@ export default function LoginPage() {
               <form id="login-form" onSubmit={handleLoginSubmit}>
                 <div className="form-group" style={{ marginBottom: '12px' }}>
                   <label htmlFor="username" style={{ marginBottom: '4px', fontSize: '0.85rem' }}>
-                    Username
+                    Email or Username
                   </label>
                   <input
                     type="text"
