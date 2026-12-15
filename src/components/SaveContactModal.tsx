@@ -40,6 +40,9 @@ export default function SaveContactModal({ isOpen, onClose }: SaveContactModalPr
     <div
       id="saveContactModal"
       className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="save-contact-modal-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -70,8 +73,10 @@ export default function SaveContactModal({ isOpen, onClose }: SaveContactModalPr
           fontFamily: 'inherit',
         }}
       >
-        <span
+        <button
+          type="button"
           id="closeContactModal"
+          aria-label="Close contact modal"
           onClick={onClose}
           style={{
             position: 'absolute',
@@ -79,14 +84,17 @@ export default function SaveContactModal({ isOpen, onClose }: SaveContactModalPr
             right: '20px',
             fontSize: '1.8rem',
             cursor: 'pointer',
-            color: '#94a3b8',
+            color: '#64748b',
             lineHeight: 1,
+            background: 'none',
+            border: 'none',
             transition: 'color 0.2s',
           }}
         >
           &times;
-        </span>
+        </button>
         <h3
+          id="save-contact-modal-title"
           style={{
             marginTop: 0,
             marginBottom: '20px',
@@ -97,7 +105,7 @@ export default function SaveContactModal({ isOpen, onClose }: SaveContactModalPr
             gap: '10px',
           }}
         >
-          <i className="fab fa-whatsapp" style={{ color: '#25D366', fontSize: '1.6rem' }}></i> Contact Admin
+          <i className="fab fa-whatsapp" aria-hidden="true" style={{ color: '#25D366', fontSize: '1.6rem' }}></i> Contact Admin
         </h3>
         <p style={{ color: '#64748b', fontSize: '0.95rem', marginBottom: '20px', lineHeight: 1.5 }}>
           Fill out the details below. We&apos;ll save your information and open a direct WhatsApp chat with us.

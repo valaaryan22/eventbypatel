@@ -107,6 +107,7 @@ export default async function HomePage() {
       <Navbar transparent />
       <HomeServiceReveal />
 
+      <main id="main-content">
       <header className="hero premium-hero">
         <div className="hero-bg-slider">
           {HERO_SLIDES.map((slide) => (
@@ -134,9 +135,9 @@ export default async function HomePage() {
             <span className="highlight-text">Unforgettable</span>
           </h1>
           <p className="hero-premium-subtitle">
-            We specialize in premium wedding aesthetics that reflect your unique love story.
+            Premier wedding decoration &amp; event management in Ahmedabad that reflects your unique story.
             <br />
-            Discover how we can make your dream wedding a reality.
+            Discover how we bring unforgettable celebrations to life across Ahmedabad.
           </p>
           <div className="hero-buttons">
             <Link href="/gallery" className="btn btn-premium">
@@ -224,11 +225,11 @@ export default async function HomePage() {
               <h3>Contact Information</h3>
               <p>Have an event in mind? Let&apos;s discuss how we can make it unforgettable.</p>
               <div className="contact-detail">
-                <i className="fas fa-map-marker-alt"></i>
-                <span>Arise flours Gota, Ahmedabad</span>
+                <i className="fas fa-map-marker-alt" aria-hidden="true"></i>
+                <span>Arise Flours, Gota, Ahmedabad, Gujarat</span>
               </div>
               <div className="contact-detail">
-                <i className="fas fa-phone-alt"></i>
+                <i className="fas fa-phone-alt" aria-hidden="true"></i>
                 <span>
                   <a href="tel:+916351985104" style={{ color: 'inherit' }}>
                     +91 6351985104
@@ -236,7 +237,7 @@ export default async function HomePage() {
                 </span>
               </div>
               <div className="contact-detail">
-                <i className="fas fa-envelope"></i>
+                <i className="fas fa-envelope" aria-hidden="true"></i>
                 <span>
                   <a href="mailto:eventsbypatel88@gmail.com" style={{ color: 'inherit' }}>
                     eventsbypatel88@gmail.com
@@ -251,6 +252,7 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      </main>
 
       <Footer />
     </>

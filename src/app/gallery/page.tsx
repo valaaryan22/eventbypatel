@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -6,6 +7,21 @@ import { getCachedGallery } from '@/lib/gallery';
 
 export const revalidate = 300;
 
+export const metadata: Metadata = {
+  title: 'Event & Wedding Decoration Gallery in Ahmedabad',
+  description:
+    'Browse real wedding mandaps, corporate events, birthday themes, baby showers, and Kanku Pagla decorations crafted in Ahmedabad.',
+  alternates: {
+    canonical: '/gallery',
+  },
+  openGraph: {
+    title: "Event & Wedding Decoration Gallery | Event's By Patel - Ahmedabad",
+    description:
+      'Explore our portfolio of wedding, birthday, baby shower, and corporate event decorations across Ahmedabad.',
+    url: '/gallery',
+  },
+};
+
 export default async function GalleryPage() {
   const items = await getCachedGallery();
 
@@ -13,6 +29,7 @@ export default async function GalleryPage() {
     <>
       <Navbar />
 
+      <main id="main-content">
       <header
         className="section"
         style={{
@@ -41,14 +58,15 @@ export default async function GalleryPage() {
           }}
         />
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <h1 className="page-header-title">Our Event Gallery</h1>
+          <h1 className="page-header-title">Our Ahmedabad Event Gallery</h1>
           <p style={{ fontSize: '1.2rem', opacity: 0.9 }}>
-            Capturing moments, creating memories. Explore our finest work.
+            Capturing moments, creating memories across Ahmedabad. Explore our finest decoration work.
           </p>
         </div>
       </header>
 
       <GalleryClient initialItems={items} />
+      </main>
 
       <Footer />
     </>

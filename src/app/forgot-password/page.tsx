@@ -33,7 +33,8 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div
+    <main
+      id="main-content"
       style={{
         background: "url('/images/wedding/img4.jpeg') no-repeat center center fixed",
         backgroundSize: 'cover',
@@ -57,7 +58,7 @@ export default function ForgotPasswordPage() {
         }}
       ></div>
       <div className="form-container" style={{ position: 'relative', zIndex: 2, width: '90%', maxWidth: '420px', margin: '20px' }}>
-        <h2>Forgot Password</h2>
+        <h1>Forgot Password</h1>
         {message && (
           <div
             style={{
@@ -92,6 +93,6 @@ export default function ForgotPasswordPage() {
           <Link href="/login">Back to Login</Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

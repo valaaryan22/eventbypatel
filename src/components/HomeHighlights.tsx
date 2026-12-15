@@ -117,8 +117,17 @@ export default function HomeHighlights() {
               <div
                 key={idx}
                 className="gallery-scroll-item"
+                role="button"
+                tabIndex={0}
+                aria-label={`View ${img.alt} highlight image`}
                 style={{ cursor: 'pointer' }}
                 onClick={() => setLightboxIndex(idx)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setLightboxIndex(idx);
+                  }
+                }}
               >
                 <Image
                   src={img.src}
@@ -130,23 +139,29 @@ export default function HomeHighlights() {
             ))}
           </div>
           <button
+            type="button"
             className="gallery-nav-btn gallery-next"
             onClick={() => scrollByCard(1)}
             aria-label="Next highlight"
           >
-            <i className="fas fa-chevron-right"></i>
+            <i className="fas fa-chevron-right" aria-hidden="true"></i>
           </button>
         </div>
       </section>
 
       <div
         className={`lightbox ${lightboxIndex !== null ? 'active' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Event highlight preview"
         onClick={(e) => {
           if (e.target === e.currentTarget) setLightboxIndex(null);
         }}
       >
         <button
+          type="button"
           className="lightbox-nav lightbox-prev"
+          aria-label="Previous image"
           onClick={(e) => {
             e.stopPropagation();
             setLightboxIndex((prev) =>
@@ -156,22 +171,29 @@ export default function HomeHighlights() {
             );
           }}
         >
-          <i className="fas fa-chevron-left"></i>
+          <i className="fas fa-chevron-left" aria-hidden="true"></i>
         </button>
         <div className="lightbox-content">
-          <button className="lightbox-close" onClick={() => setLightboxIndex(null)}>
-            <i className="fas fa-times"></i>
+          <button
+            type="button"
+            className="lightbox-close"
+            aria-label="Close image preview"
+            onClick={() => setLightboxIndex(null)}
+          >
+            <i className="fas fa-times" aria-hidden="true"></i>
           </button>
           {lightboxIndex !== null && (
             <img
               src={HIGHLIGHT_IMAGES[lightboxIndex].src}
-              alt="Lightbox View"
+              alt={HIGHLIGHT_IMAGES[lightboxIndex].alt}
               className="lightbox-img"
             />
           )}
         </div>
         <button
+          type="button"
           className="lightbox-nav lightbox-next"
+          aria-label="Next image"
           onClick={(e) => {
             e.stopPropagation();
             setLightboxIndex((prev) =>
@@ -179,7 +201,7 @@ export default function HomeHighlights() {
             );
           }}
         >
-          <i className="fas fa-chevron-right"></i>
+          <i className="fas fa-chevron-right" aria-hidden="true"></i>
         </button>
       </div>
     </>

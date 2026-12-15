@@ -31,12 +31,12 @@ export default function Navbar({ transparent = false }: NavbarProps) {
 
   return (
     <>
-      <nav className={navClass} id="navbar">
+      <nav className={navClass} id="navbar" aria-label="Main navigation">
         <div className="container">
           <Link href="/" className="logo">
             <Image
               src="/images/logo.jpeg"
-              alt="Event's by Patel"
+              alt="Event's by Patel logo"
               width={60}
               height={60}
               className="logo-img"
@@ -45,15 +45,20 @@ export default function Navbar({ transparent = false }: NavbarProps) {
             <span className="logo-text">Event&apos;s By Patel</span>
           </Link>
 
-          <div
+          <button
+            type="button"
             className="menu-toggle"
             id="mobile-menu"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={menuOpen}
+            aria-controls="primary-nav-links"
             onClick={() => setMenuOpen((prev) => !prev)}
+            style={{ background: 'none', border: 'none' }}
           >
-            <i className={`fas ${menuOpen ? 'fa-times' : 'fa-bars'}`}></i>
-          </div>
+            <i className={`fas ${menuOpen ? 'fa-times' : 'fa-bars'}`} aria-hidden="true"></i>
+          </button>
 
-          <div className={`nav-links ${menuOpen ? 'active' : ''}`}>
+          <div id="primary-nav-links" className={`nav-links ${menuOpen ? 'active' : ''}`}>
             <Link href="/" onClick={() => setMenuOpen(false)}>Home</Link>
             <Link href="/services" onClick={() => setMenuOpen(false)}>Services</Link>
             <Link href="/gallery" onClick={() => setMenuOpen(false)}>Gallery</Link>

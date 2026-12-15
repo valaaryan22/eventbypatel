@@ -77,7 +77,9 @@ export default function ContactForm({
   return (
     <form onSubmit={handleSubmit} className={className}>
       <div className="form-group">
-        {!includePhone && <label htmlFor="contact-name-field">Name</label>}
+        <label htmlFor="contact-name-field" className={includePhone ? 'sr-only' : undefined}>
+          Name
+        </label>
         <input
           type="text"
           name="name"
@@ -89,7 +91,9 @@ export default function ContactForm({
         />
       </div>
       <div className="form-group">
-        {!includePhone && <label htmlFor="contact-email-field">Email</label>}
+        <label htmlFor="contact-email-field" className={includePhone ? 'sr-only' : undefined}>
+          Email
+        </label>
         <input
           type="email"
           name="email"
@@ -102,6 +106,9 @@ export default function ContactForm({
       </div>
       {includePhone && (
         <div className="form-group">
+          <label htmlFor="contact-phone-field" className="sr-only">
+            Phone Number
+          </label>
           <input
             type="tel"
             name="phone"
@@ -114,7 +121,9 @@ export default function ContactForm({
         </div>
       )}
       <div className="form-group">
-        {!includePhone && <label htmlFor="contact-message-field">Message</label>}
+        <label htmlFor="contact-message-field" className={includePhone ? 'sr-only' : undefined}>
+          Message
+        </label>
         <textarea
           name="message"
           id="contact-message-field"
@@ -130,6 +139,8 @@ export default function ContactForm({
       </button>
       {result && (
         <div
+          role="status"
+          aria-live="polite"
           className="form-result"
           style={{ marginTop: '15px', fontWeight: 'bold', textAlign: 'center', color: result.color }}
         >

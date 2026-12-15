@@ -149,6 +149,8 @@ export interface IContactMessage extends Document {
   email: string;
   phone?: string | null;
   message: string;
+  status: 'pending' | 'completed';
+  responded_at?: Date | null;
   created_at: Date;
 }
 
@@ -158,6 +160,13 @@ const ContactMessageSchema = new Schema<IContactMessage>(
     email: { type: String, required: true, index: true },
     phone: { type: String, default: null },
     message: { type: String, required: true },
+    status: {
+      type: String,
+      enum: ['pending', 'completed'],
+      default: 'pending',
+      index: true,
+    },
+    responded_at: { type: Date, default: null },
     created_at: { type: Date, default: Date.now },
   },
   {
@@ -239,6 +248,9 @@ const ReviewSchema = new Schema<IReview>(
 if (process.env.NODE_ENV !== 'production') {
   if (mongoose.models.Booking && !mongoose.models.Booking.schema.path('customer_name')) {
     delete mongoose.models.Booking;
+  }
+  if (mongoose.models.ContactMessage && !mongoose.models.ContactMessage.schema.path('status')) {
+    delete mongoose.models.ContactMessage;
   }
 }
 

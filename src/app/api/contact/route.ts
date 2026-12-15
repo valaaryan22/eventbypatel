@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ detail: 'Name, email, and message are required' }, { status: 400 });
     }
 
-    const doc = await ContactMessage.create({ name, email, phone, message });
+    const doc = await ContactMessage.create({ name, email, phone, message, status: 'pending' });
 
     after(async () => {
       try {

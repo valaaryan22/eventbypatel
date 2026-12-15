@@ -199,10 +199,12 @@ export default function GalleryClient({ initialItems }: GalleryClientProps) {
       </Suspense>
       <div className="container section">
         <div className="gallery-filtered-section">
-          <div className="gallery-filters">
+          <div className="gallery-filters" role="group" aria-label="Filter gallery by event category">
             {FILTER_OPTIONS.map((opt) => (
               <button
                 key={opt.key}
+                type="button"
+                aria-pressed={activeFilter === opt.key}
                 className={`gallery-filter-btn ${activeFilter === opt.key ? 'active' : ''}`}
                 style={opt.isLiked ? { color: '#ef4444', borderColor: '#ef4444' } : undefined}
                 onClick={() => {
@@ -210,7 +212,7 @@ export default function GalleryClient({ initialItems }: GalleryClientProps) {
                   setDisplayLimit(BATCH_SIZE);
                 }}
               >
-                {opt.isLiked && <i className="fas fa-heart" style={{ marginRight: '6px' }}></i>}
+                {opt.isLiked && <i className="fas fa-heart" aria-hidden="true" style={{ marginRight: '6px' }}></i>}
                 {opt.label}
               </button>
             ))}
@@ -249,18 +251,29 @@ export default function GalleryClient({ initialItems }: GalleryClientProps) {
                     />
                     <div
                       className="gallery-item-overlay"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Open ${img.category} photo in lightbox`}
                       onClick={(e) => {
                         if ((e.target as HTMLElement).closest('.like-btn')) return;
                         setLightboxIndex(index);
                       }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setLightboxIndex(index);
+                        }
+                      }}
                     >
-                      <i className="fas fa-search-plus"></i>
+                      <i className="fas fa-search-plus" aria-hidden="true"></i>
                       <button
+                        type="button"
                         className={`like-btn ${liked ? 'liked' : ''}`}
                         onClick={(e) => handleToggleLike(e, img)}
-                        aria-label="Like photo"
+                        aria-label={liked ? 'Unlike photo' : 'Like photo'}
+                        aria-pressed={liked}
                       >
-                        <i className={`${liked ? 'fas' : 'far'} fa-heart`}></i>
+                        <i className={`${liked ? 'fas' : 'far'} fa-heart`} aria-hidden="true"></i>
                       </button>
                     </div>
                   </div>
@@ -287,6 +300,9 @@ export default function GalleryClient({ initialItems }: GalleryClientProps) {
 
       <div
         className={`lightbox ${lightboxIndex !== null ? 'active' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Gallery photo preview"
         onClick={(e) => {
           if (
             e.target === e.currentTarget ||
@@ -297,7 +313,9 @@ export default function GalleryClient({ initialItems }: GalleryClientProps) {
         }}
       >
         <button
+          type="button"
           className="lightbox-nav lightbox-prev"
+          aria-label="Previous photo"
           onClick={(e) => {
             e.stopPropagation();
             if (filteredItems.length > 0) {
@@ -307,22 +325,29 @@ export default function GalleryClient({ initialItems }: GalleryClientProps) {
             }
           }}
         >
-          <i className="fas fa-chevron-left"></i>
+          <i className="fas fa-chevron-left" aria-hidden="true"></i>
         </button>
         <div className="lightbox-content">
-          <button className="lightbox-close" onClick={() => setLightboxIndex(null)}>
-            <i className="fas fa-times"></i>
+          <button
+            type="button"
+            className="lightbox-close"
+            aria-label="Close photo preview"
+            onClick={() => setLightboxIndex(null)}
+          >
+            <i className="fas fa-times" aria-hidden="true"></i>
           </button>
           {lightboxIndex !== null && filteredItems[lightboxIndex] && (
             <img
               src={filteredItems[lightboxIndex].src}
-              alt="Lightbox Image"
+              alt={`${filteredItems[lightboxIndex].category} event preview`}
               className="lightbox-img"
             />
           )}
         </div>
         <button
+          type="button"
           className="lightbox-nav lightbox-next"
+          aria-label="Next photo"
           onClick={(e) => {
             e.stopPropagation();
             if (filteredItems.length > 0) {
@@ -332,7 +357,7 @@ export default function GalleryClient({ initialItems }: GalleryClientProps) {
             }
           }}
         >
-          <i className="fas fa-chevron-right"></i>
+          <i className="fas fa-chevron-right" aria-hidden="true"></i>
         </button>
       </div>
     </>

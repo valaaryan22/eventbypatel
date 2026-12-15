@@ -69,13 +69,24 @@ interface AdminReview {
   created_at: string;
 }
 
+interface AdminContact {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  message: string;
+  status: 'pending' | 'completed';
+  responded_at?: string | null;
+  created_at: string;
+}
+
 interface AdminProfile {
   username: string;
   email: string;
   is_superuser: boolean;
 }
 
-type TabKey = 'dashboard' | 'services' | 'gallery' | 'bookings' | 'reviews' | 'users';
+type TabKey = 'dashboard' | 'services' | 'gallery' | 'bookings' | 'contacts' | 'reviews' | 'users';
 
 const SERVICE_CATEGORIES = [
   'Wedding',
@@ -116,6 +127,10 @@ export default function AdminPage() {
 
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
+
+  const [contacts, setContacts] = useState<AdminContact[]>([]);
+  const [contactsLoading, setContactsLoading] = useState(false);
+  const [contactFilter, setContactFilter] = useState<'all' | 'pending' | 'completed'>('all');
 
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
@@ -290,6 +305,18 @@ export default function AdminPage() {
     }
   }, []);
 
+  const fetchContacts = useCallback(async () => {
+    setContactsLoading(true);
+    try {
+      const data = await Api.get<AdminContact[]>('/admin/contacts', true);
+      setContacts(data || []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setContactsLoading(false);
+    }
+  }, []);
+
   const fetchUsers = useCallback(async () => {
     setUsersLoading(true);
     try {
@@ -308,6 +335,7 @@ export default function AdminPage() {
     if (activeTab === 'services') fetchServices();
     if (activeTab === 'gallery') fetchGallery();
     if (activeTab === 'bookings') fetchBookings();
+    if (activeTab === 'contacts') fetchContacts();
     if (activeTab === 'reviews') fetchReviews();
     if (activeTab === 'users') fetchUsers();
   }, [
@@ -317,6 +345,7 @@ export default function AdminPage() {
     fetchServices,
     fetchGallery,
     fetchBookings,
+    fetchContacts,
     fetchReviews,
     fetchUsers,
   ]);
@@ -506,6 +535,29 @@ export default function AdminPage() {
     }
   };
 
+  const handleContactStatusChange = async (id: string, nextStatus: 'pending' | 'completed') => {
+    try {
+      const res = await Api.patch(`/admin/contacts/${id}/status`, { status: nextStatus }, true);
+      if (!res.ok) throw new Error('Failed to update status');
+      const updated = (await res.json()) as AdminContact;
+      setContacts((prev) => prev.map((c) => (c.id === id ? updated : c)));
+    } catch {
+      alert('Failed to update response status');
+      fetchContacts();
+    }
+  };
+
+  const handleDeleteContact = async (id: string) => {
+    if (!confirm('Delete this contact inquiry?')) return;
+    try {
+      const res = await Api.delete(`/admin/contacts/${id}`, true);
+      if (!res.ok) throw new Error('Delete failed');
+      setContacts((prev) => prev.filter((c) => c.id !== id));
+    } catch {
+      alert('Failed to delete contact inquiry');
+    }
+  };
+
   const handleToggleUserRole = async (id: string, currentIsSuperuser: boolean) => {
     if (
       !confirm(
@@ -559,18 +611,18 @@ export default function AdminPage() {
 
   if (authChecking) {
     return (
-      <div className="admin-login-page">
+      <main id="main-content" className="admin-login-page">
         <div className="admin-login-card" style={{ textAlign: 'center' }}>
-          <i className="fas fa-spinner fa-spin" style={{ fontSize: '2rem', color: 'var(--primary-color)' }}></i>
+          <i className="fas fa-spinner fa-spin" aria-hidden="true" style={{ fontSize: '2rem', color: 'var(--primary-color)' }}></i>
           <p style={{ marginTop: '14px', color: '#475569' }}>Verifying administrator session...</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (!authenticated) {
     return (
-      <div className="admin-login-page">
+      <main id="main-content" className="admin-login-page">
         <div className="admin-login-card">
           <div style={{ textAlign: 'center', marginBottom: '26px' }}>
             <div
@@ -671,7 +723,7 @@ export default function AdminPage() {
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -743,6 +795,18 @@ export default function AdminPage() {
             <li>
               <a
                 href="#"
+                className={activeTab === 'contacts' ? 'active' : ''}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('contacts');
+                }}
+              >
+                <i className="fas fa-envelope"></i> Contacts
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
                 className={activeTab === 'reviews' ? 'active' : ''}
                 onClick={(e) => {
                   e.preventDefault();
@@ -778,7 +842,7 @@ export default function AdminPage() {
           </ul>
         </aside>
 
-        <main className="main-content">
+        <main id="main-content" className="main-content">
           {activeTab === 'dashboard' && (
             <div id="dashboard-tab" className="tab-content">
               <h2>Dashboard Overview</h2>
@@ -1180,6 +1244,140 @@ export default function AdminPage() {
                           )}
                         </React.Fragment>
                       ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'contacts' && (
+            <div id="contacts-tab" className="tab-content">
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '12px',
+                  marginBottom: '15px',
+                }}
+              >
+                <h2 style={{ margin: 0 }}>Contact Inquiries</h2>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {(['all', 'pending', 'completed'] as const).map((filterKey) => {
+                    const count =
+                      filterKey === 'all'
+                        ? contacts.length
+                        : contacts.filter((c) => c.status === filterKey).length;
+                    const label =
+                      filterKey === 'all'
+                        ? `All (${count})`
+                        : filterKey === 'pending'
+                          ? `Pending (${count})`
+                          : `Completed (${count})`;
+                    return (
+                      <button
+                        key={filterKey}
+                        type="button"
+                        onClick={() => setContactFilter(filterKey)}
+                        className={`btn ${contactFilter === filterKey ? '' : 'btn-secondary'}`}
+                        style={{ padding: '6px 14px', fontSize: '0.85rem' }}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div style={{ overflowX: 'auto' }}>
+                <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse', background: 'white' }}>
+                  <thead>
+                    <tr style={{ background: 'var(--secondary-color)', color: 'white' }}>
+                      <th style={{ padding: '10px' }}>Name</th>
+                      <th style={{ padding: '10px' }}>Contact Info</th>
+                      <th style={{ padding: '10px' }}>Message</th>
+                      <th style={{ padding: '10px' }}>Date</th>
+                      <th style={{ padding: '10px' }}>Response Status</th>
+                      <th style={{ padding: '10px' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {contactsLoading ? (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '20px' }}>
+                          Loading inquiries...
+                        </td>
+                      </tr>
+                    ) : contacts.filter((c) => contactFilter === 'all' || c.status === contactFilter).length === 0 ? (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '20px' }}>
+                          No contact inquiries found.
+                        </td>
+                      </tr>
+                    ) : (
+                      contacts
+                        .filter((c) => contactFilter === 'all' || c.status === contactFilter)
+                        .map((c) => (
+                          <tr key={c.id} style={{ borderBottom: '1px solid #eee' }}>
+                            <td style={{ padding: '10px', fontWeight: 600 }}>{c.name}</td>
+                            <td style={{ padding: '10px', fontSize: '0.88rem' }}>
+                              <div>
+                                <a href={`mailto:${c.email}`} style={{ color: '#0284c7' }}>
+                                  {c.email}
+                                </a>
+                              </div>
+                              {c.phone && (
+                                <div style={{ color: '#475569', marginTop: '2px' }}>
+                                  <a href={`tel:${c.phone}`}>{c.phone}</a>
+                                </div>
+                              )}
+                            </td>
+                            <td style={{ padding: '10px', maxWidth: '340px', whiteSpace: 'pre-wrap' }}>
+                              {c.message}
+                            </td>
+                            <td style={{ padding: '10px', fontSize: '0.88rem' }}>
+                              <div>{new Date(c.created_at).toLocaleDateString()}</div>
+                              {c.responded_at && (
+                                <div style={{ fontSize: '0.78rem', color: '#15803d', marginTop: '2px' }}>
+                                  Done: {new Date(c.responded_at).toLocaleDateString()}
+                                </div>
+                              )}
+                            </td>
+                            <td style={{ padding: '10px' }}>
+                              <select
+                                value={c.status}
+                                onChange={(e) =>
+                                  handleContactStatusChange(
+                                    c.id,
+                                    e.target.value === 'completed' ? 'completed' : 'pending'
+                                  )
+                                }
+                                style={{
+                                  padding: '6px 10px',
+                                  borderRadius: '6px',
+                                  border: '1px solid #cbd5e1',
+                                  fontWeight: 600,
+                                  background: c.status === 'completed' ? '#dcfce7' : '#fef3c7',
+                                  color: c.status === 'completed' ? '#166534' : '#92400e',
+                                }}
+                              >
+                                <option value="pending">Pending</option>
+                                <option value="completed">Response Completed</option>
+                              </select>
+                            </td>
+                            <td style={{ padding: '10px' }}>
+                              <button
+                                onClick={() => handleDeleteContact(c.id)}
+                                className="btn"
+                                style={{ padding: '5px 10px', fontSize: '0.8em', background: '#dc3545' }}
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))
                     )}
                   </tbody>
                 </table>

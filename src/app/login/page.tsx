@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import Script from 'next/script';
 import { Api } from '@/lib/apiClient';
 
@@ -164,7 +165,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div
+    <main
+      id="main-content"
       style={{
         background: "url('/images/wedding/img4.jpeg') no-repeat center center fixed",
         backgroundSize: 'cover',
@@ -220,9 +222,12 @@ export default function LoginPage() {
       <div className="auth-wrapper" style={{ width: '100%', maxWidth: '420px', padding: '20px', position: 'relative', zIndex: 2 }}>
         <div className="auth-logo-header" style={{ textAlign: 'center', marginBottom: '12px' }}>
           <Link href="/" style={{ textDecoration: 'none' }}>
-            <img
+            <Image
               src="/images/logo.jpeg"
               alt="Event's By Patel Logo"
+              width={50}
+              height={50}
+              priority
               style={{
                 width: '50px',
                 height: '50px',
@@ -232,7 +237,7 @@ export default function LoginPage() {
                 boxShadow: '0 4px 15px rgba(0,0,0,0.4)',
               }}
             />
-            <h2
+            <h1
               style={{
                 color: '#ffffff',
                 fontSize: '1.5rem',
@@ -243,7 +248,7 @@ export default function LoginPage() {
               }}
             >
               Event&apos;s By Patel
-            </h2>
+            </h1>
           </Link>
         </div>
 
@@ -494,6 +499,6 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

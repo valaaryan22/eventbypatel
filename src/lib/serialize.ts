@@ -98,13 +98,28 @@ export function serializeGallery(item: GalleryLike) {
   };
 }
 
-export function serializeContact(msg: IContactMessage) {
+type ContactLike =
+  | IContactMessage
+  | {
+      _id: { toString(): string } | string;
+      name: string;
+      email: string;
+      phone?: string | null;
+      message: string;
+      status?: 'pending' | 'completed';
+      responded_at?: Date | string | null;
+      created_at: Date | string;
+    };
+
+export function serializeContact(msg: ContactLike) {
   return {
-    id: msg._id.toString(),
+    id: typeof msg._id === 'string' ? msg._id : msg._id.toString(),
     name: msg.name,
     email: msg.email,
     phone: msg.phone ?? null,
     message: msg.message,
+    status: msg.status || 'pending',
+    responded_at: msg.responded_at ?? null,
     created_at: msg.created_at,
   };
 }

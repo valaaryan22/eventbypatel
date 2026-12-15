@@ -123,7 +123,7 @@ export default function ServicesClient({ services }: ServicesClientProps) {
                 <h3 className="service-title">{service.name}</h3>
                 <p
                   className="service-category"
-                  style={{ color: '#888', fontSize: '0.9em', textTransform: 'capitalize' }}
+                  style={{ color: '#596577', fontSize: '0.9em', textTransform: 'capitalize' }}
                 >
                   {service.category}
                 </p>
@@ -146,6 +146,9 @@ export default function ServicesClient({ services }: ServicesClientProps) {
       {modalOpen && (
         <div
           id="booking-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="booking-modal-title"
           onClick={(e) => {
             if (e.target === e.currentTarget) closeModal();
           }}
@@ -175,6 +178,8 @@ export default function ServicesClient({ services }: ServicesClientProps) {
             }}
           >
             <button
+              type="button"
+              aria-label="Close booking dialog"
               onClick={closeModal}
               style={{
                 position: 'absolute',
@@ -188,12 +193,12 @@ export default function ServicesClient({ services }: ServicesClientProps) {
             >
               &times;
             </button>
-            <h2 style={{ marginTop: 0, marginBottom: '15px', fontSize: '1.4rem' }}>
+            <h2 id="booking-modal-title" style={{ marginTop: 0, marginBottom: '15px', fontSize: '1.4rem' }}>
               Book {selectedServiceName || 'Service'}
             </h2>
             <form id="booking-form" onSubmit={handleBookingSubmit}>
               <div className="form-group">
-                <label>Selected Package:</label>
+                <label htmlFor="event-package">Selected Package:</label>
                 <select
                   id="event-package"
                   required
@@ -219,7 +224,7 @@ export default function ServicesClient({ services }: ServicesClientProps) {
               </div>
               <div className="form-group" style={{ display: 'flex', gap: '10px' }}>
                 <div style={{ flex: 1 }}>
-                  <label>Your Name:</label>
+                  <label htmlFor="customer-name">Your Name:</label>
                   <input
                     type="text"
                     id="customer-name"
@@ -230,7 +235,7 @@ export default function ServicesClient({ services }: ServicesClientProps) {
                   />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label>Phone Number:</label>
+                  <label htmlFor="customer-phone">Phone Number:</label>
                   <input
                     type="tel"
                     id="customer-phone"
@@ -243,7 +248,7 @@ export default function ServicesClient({ services }: ServicesClientProps) {
               </div>
               <div className="form-group" style={{ display: 'flex', gap: '10px' }}>
                 <div style={{ flex: 1 }}>
-                  <label>Event Date:</label>
+                  <label htmlFor="event-date">Event Date:</label>
                   <input
                     type="date"
                     id="event-date"
@@ -253,7 +258,7 @@ export default function ServicesClient({ services }: ServicesClientProps) {
                   />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label>Event Time:</label>
+                  <label htmlFor="event-time">Event Time:</label>
                   <input
                     type="time"
                     id="event-time"
@@ -264,18 +269,18 @@ export default function ServicesClient({ services }: ServicesClientProps) {
                 </div>
               </div>
               <div className="form-group">
-                <label>Event Location/Address:</label>
+                <label htmlFor="event-location">Event Location/Address:</label>
                 <input
                   type="text"
                   id="event-location"
-                  placeholder="e.g. Arise flours Gota, Ahmedabad"
+                  placeholder="e.g. Arise Flours, Gota, Ahmedabad"
                   required
                   value={eventLocation}
                   onChange={(e) => setEventLocation(e.target.value)}
                 />
               </div>
               <div className="form-group">
-                <label>Special Requests/Notes:</label>
+                <label htmlFor="special-requests">Special Requests/Notes:</label>
                 <textarea
                   id="special-requests"
                   rows={2}

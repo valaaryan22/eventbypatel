@@ -291,7 +291,7 @@ export default function DashboardPage() {
           </ul>
         </aside>
 
-        <main className="main-content">
+        <main id="main-content" className="main-content">
           {activeTab === 'bookings' && (
             <div id="tab-bookings">
               <h2>My Bookings</h2>

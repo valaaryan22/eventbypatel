@@ -37,7 +37,7 @@ function ResetPasswordForm() {
 
   return (
     <div className="form-container" style={{ position: 'relative', zIndex: 2, width: '90%', maxWidth: '420px', margin: '20px' }}>
-      <h2>Reset Password</h2>
+      <h1>Reset Password</h1>
       {message && (
         <div
           style={{
@@ -78,7 +78,8 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div
+    <main
+      id="main-content"
       style={{
         background: "url('/images/wedding/img4.jpeg') no-repeat center center fixed",
         backgroundSize: 'cover',
@@ -104,6 +105,6 @@ export default function ResetPasswordPage() {
       <Suspense fallback={<div className="form-container">Loading...</div>}>
         <ResetPasswordForm />
       </Suspense>
-    </div>
+    </main>
   );
 }

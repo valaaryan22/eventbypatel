@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import type { ReviewItem } from '@/lib/reviews';
 
 interface HomeReviewsSectionProps {
@@ -130,15 +129,15 @@ export default function HomeReviewsSection({ initialReviews }: HomeReviewsSectio
           <button type="button" className="btn" onClick={() => setModalOpen(true)}>
             <i className="fas fa-pen" style={{ marginRight: '8px' }}></i> Write a Review
           </button>
-          <Link href="/reviews" className="btn btn-secondary">
-            View All Reviews
-          </Link>
         </div>
       </div>
 
       {modalOpen && (
         <div
           className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="home-review-modal-title"
           onClick={(e) => {
             if (e.target === e.currentTarget) setModalOpen(false);
           }}
@@ -183,7 +182,7 @@ export default function HomeReviewsSection({ initialReviews }: HomeReviewsSectio
               &times;
             </button>
 
-            <h3 style={{ marginBottom: '6px', color: 'var(--secondary-color)', fontSize: '1.45rem' }}>
+            <h3 id="home-review-modal-title" style={{ marginBottom: '6px', color: 'var(--secondary-color)', fontSize: '1.45rem' }}>
               Share Your Experience
             </h3>
             <p style={{ color: '#64748b', fontSize: '0.92rem', marginBottom: '18px' }}>
